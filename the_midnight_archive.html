@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Midnight Archive — Interactive Mystery</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --noir-bg: #0c0f16;
+      --noir-card: #141924;
+      --noir-card-alt: #1b2130;
+      --amber: #d4a359;
+      --amber-glow: rgba(212, 163, 89, 0.25);
+      --crimson: #b84a4a;
+      --emerald: #3d8b6f;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--noir-bg);
+      color: #e6e1d6;
+      background-image:
+        radial-gradient(circle at 20% 10%, rgba(212, 163, 89, 0.08), transparent 40%),
+        radial-gradient(circle at 80% 90%, rgba(30, 41, 64, 0.6), transparent 50%),
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 255, 255, 0.012) 0px,
+          rgba(255, 255, 255, 0.012) 1px,
+          transparent 1px,
+          transparent 3px
+        );
+      min-height: 100vh;
+    }
+
+    h1, h2, h3, .font-serif-noir {
+      font-family: 'Cinzel', serif;
+    }
+
+    /* Subtle paper-card texture feel */
+    .dossier-card {
+      background: linear-gradient(145deg, #171d29 0%, #11151f 100%);
+      border: 1px solid rgba(212, 163, 89, 0.22);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+    }
+
+    /* 3D Flip Card Styling */
+    .perspective-1000 {
+      perspective: 1000px;
+    }
+
+    .flip-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+
+    .flipped .flip-inner {
+      transform: rotateY(180deg);
+    }
+
+    .flip-front, .flip-back {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 0.75rem;
+    }
+
+    .flip-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Smooth screen fade-in */
+    .fade-in {
+      animation: fadeIn 0.45s ease-out forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .amber-btn {
+      background: linear-gradient(135deg, #d4a359 0%, #b58338 100%);
+      color: #0c0f16;
+      box-shadow: 0 6px 20px rgba(212, 163, 89, 0.25);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+    }
+
+    .amber-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 26px rgba(212, 163, 89, 0.38);
+      filter: brightness(1.06);
+    }
+
+    .amber-btn:active {
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-500/30 selection:text-amber-100">
+
+  <!-- Main Responsive Container -->
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-10 min-h-screen flex flex-col justify-between">
+
+    <!-- Top Noir Header Bar -->
+    <header class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-amber-500/20 mb-6">
+      <div class="flex items-center gap-3">
+        <!-- Minimalist Inline SVG Emblem -->
+        <div class="w-9 h-9 rounded-full border border-amber-400/50 bg-amber-500/10 flex items-center justify-center">
+          <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+        </div>
+        <div>
+          <p class="text-[11px] uppercase tracking-[0.22em] text-amber-400/80">Case File #1947-B</p>
+          <h1 class="text-lg sm:text-xl font-bold tracking-wider text-amber-100">The Midnight Archive</h1>
+        </div>
+      </div>
+
+      <!-- Dynamic Navigation Status Pill -->
+      <div id="header-status" class="hidden flex items-center gap-3 text-xs sm:text-sm">
+        <span id="step-indicator" class="px-3 py-1 rounded-full bg-slate-800/80 border border-amber-500/25 text-amber-200">
+          Phase: Evidence Board
+        </span>
+        <span id="score-pill" class="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 font-semibold">
+          Score: 0/5
+        </span>
+      </div>
+    </header>
+
+    <!-- Main Dynamic View Area -->
+    <main class="flex-1 flex flex-col justify-center">
+
+      <!-- 1. START SCREEN -->
+      <section id="screen-start" class="fade-in text-center max-w-2xl mx-auto py-8 sm:py-12">
+        <div class="inline-block px-3.5 py-1 mb-5 rounded-full border border-amber-400/40 bg-amber-500/10 text-amber-300 text-xs uppercase tracking-[0.22em]">
+          Locked-Room Mystery • 2 Min Play
+        </div>
+
+        <h2 class="text-4xl sm:text-6xl font-extrabold tracking-wide text-amber-100 leading-tight mb-5">
+          The Midnight<br /><span class="text-amber-400">Archive</span>
+        </h2>
+
+        <p class="text-sm sm:text-base text-slate-300 leading-relaxed mb-6">
+          At <span class="text-amber-300 font-semibold">11:45 PM</span>, during a torrential rainstorm, the priceless
+          <em>Obsidian Compass</em> vanished from the private wing of the archive. Minutes later, Head Curator
+          Arthur Pendelton was discovered unconscious inside his <span class="text-amber-300 font-semibold">locked study</span>.
+        </p>
+
+        <div class="dossier-card rounded-xl p-4 sm:p-5 text-left mb-8">
+          <p class="text-xs uppercase tracking-[0.18em] text-amber-400/90 mb-2">Your Briefing</p>
+          <ul class="text-sm text-slate-300 space-y-1.5">
+            <li>• Inspect the <strong class="text-slate-100">Evidence Board</strong> and flip all <strong class="text-slate-100">4 Suspect Cards</strong> to uncover alibis and contradictions.</li>
+            <li>• Answer <strong class="text-slate-100">5 Deduction Questions</strong> to prove how the crime was staged.</li>
+            <li>• Unmask the culprit before the archive locks down at midnight.</li>
+          </ul>
+        </div>
+
+        <button onclick="startInvestigation()" class="amber-btn font-serif-noir font-bold text-sm sm:text-base tracking-widest uppercase px-8 py-3.5 rounded-full">
+          Begin Investigation
+        </button>
+      </section>
+
+      <!-- 2. EVIDENCE BOARD & SUSPECT CARDS -->
+      <section id="screen-board" class="hidden fade-in space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <p class="text-xs uppercase tracking-[0.2em] text-amber-400">Step 1 of 2 — Inspect the Dossiers</p>
+            <h2 class="text-2xl sm:text-3xl font-bold text-amber-100 mt-1">Evidence Board &amp; Suspects</h2>
+            <p class="text-xs sm:text-sm text-slate-400 mt-1">Tap or click each suspect card to flip it and reveal their hidden clue and contradiction.</p>
+          </div>
+          <button onclick="goToQuiz()" class="amber-btn font-semibold text-xs sm:text-sm tracking-wider uppercase px-5 py-2.5 rounded-full shrink-0 self-start sm:self-auto">
+            Proceed to Deduction Quiz →
+          </button>
+        </div>
+
+        <!-- Physical Evidence Strip -->
+        <div class="dossier-card rounded-xl p-4">
+          <p class="text-[11px] uppercase tracking-[0.2em] text-amber-400/90 mb-3">Crime Scene Evidence Logged at 11:52 PM</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div class="bg-slate-900/70 border border-slate-700/70 rounded-lg p-3">
+              <p class="font-semibold text-amber-200 mb-1">⌚ Broken Pocket Watch</p>
+              <p class="text-slate-300 leading-relaxed">Shattered beneath the desk. Hands frozen at <strong>11:28 PM</strong>—17 minutes before the alarm.</p>
+            </div>
+            <div class="bg-slate-900/70 border border-slate-700/70 rounded-lg p-3">
+              <p class="font-semibold text-amber-200 mb-1">🥾 Muddy Footprint</p>
+              <p class="text-slate-300 leading-relaxed">A size-9 print streaked with <strong>red conservatory clay</strong> beside the window latch.</p>
+            </div>
+            <div class="bg-slate-900/70 border border-slate-700/70 rounded-lg p-3">
+              <p class="font-semibold text-amber-200 mb-1">💳 Keycard Access Log</p>
+              <p class="text-slate-300 leading-relaxed">Curator's study unlocked at <strong>11:22 PM</strong> using a <em>duplicated Night-Vault card</em>.</p>
+            </div>
+            <div class="bg-slate-900/70 border border-slate-700/70 rounded-lg p-3">
+              <p class="font-semibold text-amber-200 mb-1">🍵 Porcelain Tea Cup</p>
+              <p class="text-slate-300 leading-relaxed">Faint bitter almond residue and <strong>amber sedative drops</strong> on the rim.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Flippable Suspect Cards -->
+        <div id="suspect-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Injected by JavaScript -->
+        </div>
+
+        <div class="flex justify-center pt-2">
+          <button onclick="goToQuiz()" class="amber-btn font-serif-noir font-bold text-sm tracking-widest uppercase px-7 py-3 rounded-full">
+            I'm Ready — Start 5-Question Quiz
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. INTERACTIVE 5-QUESTION QUIZ -->
+      <section id="screen-quiz" class="hidden fade-in max-w-3xl mx-auto w-full">
+        <div class="flex items-center justify-between gap-2 mb-3 text-xs text-slate-400">
+          <span id="question-counter" class="uppercase tracking-[0.2em] text-amber-400 font-semibold">Question 1 of 5</span>
+          <button onclick="backToBoard()" class="text-amber-300 hover:text-amber-200 underline underline-offset-4">
+            ← Review Evidence Board
+          </button>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-6">
+          <div id="quiz-progress" class="h-full bg-amber-400 transition-all duration-500" style="width: 20%;"></div>
+        </div>
+
+        <div class="dossier-card rounded-2xl p-5 sm:p-8">
+          <p id="question-clue-tag" class="inline-block text-[11px] uppercase tracking-[0.18em] px-2.5 py-1 rounded bg-amber-500/15 text-amber-300 border border-amber-400/30 mb-3">
+            Clue: Broken Pocket Watch
+          </p>
+          <h2 id="question-text" class="text-xl sm:text-2xl font-bold text-amber-100 leading-snug mb-6">
+            Question loads here...
+          </h2>
+
+          <div id="options-container" class="space-y-3">
+            <!-- Options injected by JS -->
+          </div>
+
+          <!-- Immediate Feedback Box -->
+          <div id="feedback-box" class="hidden mt-6 p-4 rounded-xl border text-sm leading-relaxed">
+            <p id="feedback-title" class="font-bold mb-1"></p>
+            <p id="feedback-text" class="text-slate-200"></p>
+          </div>
+
+          <div class="mt-6 flex justify-end">
+            <button id="next-question-btn" onclick="nextQuestion()" class="hidden amber-btn font-semibold text-sm tracking-wider uppercase px-6 py-2.5 rounded-full">
+              Next Question →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. FINAL VERDICT SCREEN -->
+      <section id="screen-verdict" class="hidden fade-in max-w-2xl mx-auto w-full text-center">
+        <div class="dossier-card rounded-2xl p-6 sm:p-9">
+          <p class="text-xs uppercase tracking-[0.25em] text-amber-400 mb-2">Case Closed — Official Verdict</p>
+          <h2 id="verdict-rank" class="text-3xl sm:text-4xl font-extrabold text-amber-100 mb-2">Master Detective</h2>
+          <p id="verdict-score-text" class="text-amber-300 font-semibold text-lg mb-6">Final Deduction Score: 5 / 5</p>
+
+          <div class="text-left bg-slate-900/75 border border-amber-500/25 rounded-xl p-5 mb-7 space-y-3 text-sm text-slate-300 leading-relaxed">
+            <p class="text-xs uppercase tracking-[0.2em] text-amber-400 font-semibold">How the Crime Was Pulled Off</p>
+            <p>
+              The culprit was <strong class="text-amber-200">Julian Hayes</strong>, the archive's security systems technician.
+              Using his master override, Julian cloned a Night-Vault keycard and slipped into the curator's study at
+              <strong>11:22 PM</strong>. He spiked Pendelton's tea with a fast-acting amber sedative from his coat vial,
+              swiped the <em>Obsidian Compass</em>, and cracked the curator's pocket watch at <strong>11:28 PM</strong> during the brief scuffle.
+            </p>
+            <p>
+              To stage a break-in, he planted a size-9 footprint streaked with red conservatory clay by the window latch
+              before relocking the door from the inside—forgetting that only he had both the cloned keycard signature
+              and clay on his cuffs from the greenhouse shortcut.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap justify-center gap-3">
+            <button onclick="resetGame()" class="amber-btn font-serif-noir font-bold text-sm tracking-widest uppercase px-7 py-3 rounded-full">
+              Play Again
+            </button>
+            <button onclick="backToBoard()" class="px-6 py-3 rounded-full border border-amber-400/40 text-amber-200 hover:bg-amber-500/10 text-sm font-semibold tracking-wider uppercase transition">
+              Inspect Evidence
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Minimal Footer -->
+    <footer class="pt-6 mt-8 border-t border-slate-800/80 text-center text-[11px] text-slate-500 tracking-wider uppercase">
+      The Midnight Archive • Interactive Deduction Prototype • Self-Directed Creative Module
+    </footer>
+  </div>
+
+  <script>
+    // --- SUSPECT DOSSIER DATA ---
+    const suspects = [
+      {
+        name: "Dr. Elena Vance",
+        role: "Senior Historian",
+        initials: "EV",
+        color: "from-amber-700/60 to-slate-900",
+        alibi: "Claims she was cataloging medieval maps on the 3rd floor from 11:00 PM until midnight.",
+        clue: "Hidden Clue & Contradiction",
+        detail: "Her desk lamp was indeed on, and her boots are completely dry. However, she wears a size 6 shoe and never handled the curator's tea—clearing her of the footprint and poisoning."
+      },
+      {
+        name: "Marcus Sterling",
+        role: "Wealthy Collector",
+        initials: "MS",
+        color: "from-rose-900/60 to-slate-900",
+        alibi: "Insists he stayed in the main lounge drinking scotch by the fireplace after 10:45 PM.",
+        clue: "Hidden Clue & Contradiction",
+        detail: "A witness confirms he left the lounge at 11:10 PM, and he wears size-9 loafers. Yet the red clay near the window doesn't match his spotless Italian leather soles—he was only eavesdropping in the hallway."
+      },
+      {
+        name: "Julian Hayes",
+        role: "Security Technician",
+        initials: "JH",
+        color: "from-emerald-900/60 to-slate-900",
+        alibi: "Swears he was rebooting the basement camera servers alone between 11:15 PM and 11:45 PM.",
+        clue: "Hidden Clue & Contradiction",
+        detail: "Major Contradiction: The camera logs show the reboot was automated at 11:05 PM. Julian wears size-9 work boots streaked with red conservatory clay, carried an amber vial, and has admin access to clone keycards."
+      },
+      {
+        name: "Clara Chen",
+        role: "Archive Assistant",
+        initials: "CC",
+        color: "from-indigo-900/60 to-slate-900",
+        alibi: "Says she delivered herbal tea to the curator at 11:12 PM and immediately returned to the front desk.",
+        clue: "Hidden Clue & Contradiction",
+        detail: "She did deliver the tea—before the curator collapsed. Her hallway badge swipe confirms she reached the front desk at 11:14 PM and never returned, meaning someone spiked the cup AFTER she left."
+      }
+    ];
+
+    // --- 5-QUESTION MURDER MYSTERY QUIZ ---
+    const questions = [
+      {
+        tag: "Clue 1: Broken Pocket Watch",
+        text: "Arthur Pendelton's pocket watch shattered at 11:28 PM, even though the alarm sounded at 11:45 PM. What does this prove?",
+        options: [
+          "The theft and struggle happened roughly 17 minutes before the alarm was raised.",
+          "The watch was broken earlier that morning before the storm began.",
+          "The alarm system malfunctioned and rang 17 minutes early.",
+          "Clara Chen broke the watch when she dropped off the tea at 11:12 PM."
+        ],
+        correct: 0,
+        explanation: "The watch stopped at 11:28 PM—17 minutes before the 11:45 PM alarm—proving the crime occurred inside that earlier window, long after Clara left at 11:14 PM."
+      },
+      {
+        tag: "Clue 2: Muddy Footprint",
+        text: "A size-9 footprint smeared with red conservatory clay was found by the study window. Which detail links it to a suspect?",
+        options: [
+          "Dr. Elena Vance keeps potted ferns in the 3rd-floor map room.",
+          "Marcus Sterling wears size-9 shoes, but his leather soles were spotless.",
+          "Julian Hayes wears size-9 work boots streaked with red conservatory clay.",
+          "Arthur Pendelton walked through the conservatory after midnight."
+        ],
+        correct: 2,
+        explanation: "Only Julian Hayes matches both the size-9 print and the red conservatory clay—a shortcut he used to slip behind the study."
+      },
+      {
+        tag: "Clue 3: Forged Keycard Log",
+        text: "The study door unlocked at 11:22 PM using a duplicated Night-Vault keycard. Who had the technical access to clone it?",
+        options: [
+          "Clara Chen, using the front-desk visitor pass.",
+          "Julian Hayes, the archive's security systems technician.",
+          "Marcus Sterling, who donated funds to the archive.",
+          "Dr. Elena Vance, who oversees medieval manuscripts."
+        ],
+        correct: 1,
+        explanation: "As the security technician, Julian Hayes had admin-level access to duplicate a Night-Vault card—and his basement reboot alibi was fake (it ran automatically at 11:05 PM)."
+      },
+      {
+        tag: "Clue 4: Poisoned Tea Cup",
+        text: "The curator's tea contained amber sedative drops. Why is Clara Chen NOT the poisoner?",
+        options: [
+          "Her badge swipe proves she returned to the front desk at 11:14 PM—before the 11:22 PM break-in.",
+          "The curator never drinks herbal tea during rainstorms.",
+          "The sedative drops were only placed on the outside of the saucer.",
+          "She was out of the building for the entire evening."
+        ],
+        correct: 0,
+        explanation: "Clara delivered clean tea at 11:12 PM and swiped back at the front desk by 11:14 PM. The culprit entered at 11:22 PM and spiked the cup."
+      },
+      {
+        tag: "Final Accusation",
+        text: "Putting every clue together—the cloned keycard, fake alibi, clay-stained boots, and amber vial—who stole the Obsidian Compass?",
+        options: [
+          "Dr. Elena Vance",
+          "Marcus Sterling",
+          "Julian Hayes",
+          "Clara Chen"
+        ],
+        correct: 2,
+        explanation: "Case solved! Julian Hayes used a cloned card at 11:22 PM, sedated the curator, cracked the watch at 11:28 PM, and staged the window exit."
+      }
+    ];
+
+    // --- GAME STATE ---
+    let currentQuestion = 0;
+    let score = 0;
+    let answered = false;
+
+    // --- DOM HELPERS ---
+    const screens = {
+      start: document.getElementById('screen-start'),
+      board: document.getElementById('screen-board'),
+      quiz: document.getElementById('screen-quiz'),
+      verdict: document.getElementById('screen-verdict')
+    };
+
+    const headerStatus = document.getElementById('header-status');
+    const stepIndicator = document.getElementById('step-indicator');
+    const scorePill = document.getElementById('score-pill');
+
+    function showScreen(name) {
+      Object.values(screens).forEach(s => s.classList.add('hidden'));
+      screens[name].classList.remove('hidden');
+
+      if (name === 'start') {
+        headerStatus.classList.add('hidden');
+      } else {
+        headerStatus.classList.remove('hidden');
+        const labels = {
+          board: 'Phase: Evidence Board',
+          quiz: 'Phase: Deduction Quiz',
+          verdict: 'Phase: Final Verdict'
+        };
+        stepIndicator.textContent = labels[name];
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // --- RENDER SUSPECT FLIP CARDS ---
+    function renderSuspects() {
+      const grid = document.getElementById('suspect-grid');
+      grid.innerHTML = suspects.map((s, idx) => `
+        <div class="perspective-1000 h-52 cursor-pointer" onclick="this.classList.toggle('flipped')" role="button" tabindex="0" aria-label="Flip dossier for ${s.name}">
+          <div class="flip-inner">
+            <!-- Front -->
+            <div class="flip-front dossier-card p-5 flex flex-col justify-between">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-12 h-12 rounded-full bg-gradient-to-br ${s.color} border border-amber-400/40 flex items-center justify-center font-serif-noir font-bold text-amber-200">
+                    ${s.initials}
+                  </div>
+                  <div>
+                    <h3 class="text-base sm:text-lg font-bold text-amber-100">${s.name}</h3>
+                    <p class="text-xs uppercase tracking-[0.16em] text-amber-400/80">${s.role}</p>
+                  </div>
+                </div>
+                <span class="text-[10px] uppercase tracking-widest px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                  File #0${idx + 1}
+                </span>
+              </div>
+              <div class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                <span class="text-amber-300/90 font-semibold">Stated Alibi:</span> ${s.alibi}
+              </div>
+              <div class="text-[11px] uppercase tracking-[0.18em] text-amber-400/80 flex items-center justify-between pt-2 border-t border-slate-800">
+                <span>Tap to Inspect Clue</span>
+                <span>↻</span>
+              </div>
+            </div>
+
+            <!-- Back -->
+            <div class="flip-back bg-[#18141c] border border-amber-400/50 shadow-xl p-5 flex flex-col justify-between">
+              <div>
+                <p class="text-[11px] uppercase tracking-[0.18em] text-amber-400 mb-1.5">${s.clue}</p>
+                <h3 class="text-base font-bold text-amber-100 mb-2">${s.name}</h3>
+                <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">${s.detail}</p>
+              </div>
+              <div class="text-[11px] uppercase tracking-[0.18em] text-slate-400 flex items-center justify-between pt-2 border-t border-amber-500/20">
+                <span>Tap to Flip Back</span>
+                <span>↺</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // --- GAME FLOW FUNCTIONS ---
+    function startInvestigation() {
+      currentQuestion = 0;
+      score = 0;
+      updateScorePill();
+      renderSuspects();
+      showScreen('board');
+    }
+
+    function backToBoard() {
+      showScreen('board');
+    }
+
+    function goToQuiz() {
+      renderQuestion();
+      showScreen('quiz');
+    }
+
+    function updateScorePill() {
+      scorePill.textContent = `Score: ${score}/5`;
+    }
+
+    function renderQuestion() {
+      answered = false;
+      const q = questions[currentQuestion];
+      document.getElementById('question-counter').textContent = `Question ${currentQuestion + 1} of ${questions.length}`;
+      document.getElementById('quiz-progress').style.width = `${((currentQuestion + 1) / questions.length) * 100}%`;
+      document.getElementById('question-clue-tag').textContent = q.tag;
+      document.getElementById('question-text').textContent = q.text;
+
+      const optionsContainer = document.getElementById('options-container');
+      optionsContainer.innerHTML = q.options.map((opt, idx) => `
+        <button
+          onclick="selectOption(${idx})"
+          class="option-btn w-full text-left px-4 py-3.5 rounded-xl bg-slate-900/75 hover:bg-slate-800 border border-slate-700 hover:border-amber-400/60 text-sm text-slate-200 transition flex items-center gap-3"
+          data-idx="${idx}"
+        >
+          <span class="w-6 h-6 rounded-full border border-amber-400/40 text-amber-300 text-xs font-bold flex items-center justify-center shrink-0">
+            ${String.fromCharCode(65 + idx)}
+          </span>
+          <span>${opt}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('feedback-box').classList.add('hidden');
+      const nextBtn = document.getElementById('next-question-btn');
+      nextBtn.classList.add('hidden');
+      nextBtn.textContent = currentQuestion === questions.length - 1 ? 'Reveal Final Verdict →' : 'Next Question →';
+    }
+
+    function selectOption(selectedIdx) {
+      if (answered) return;
+      answered = true;
+
+      const q = questions[currentQuestion];
+      const isCorrect = selectedIdx === q.correct;
+      if (isCorrect) {
+        score++;
+        updateScorePill();
+      }
+
+      // Style option buttons
+      document.querySelectorAll('.option-btn').forEach((btn, idx) => {
+        btn.disabled = true;
+        btn.classList.remove('hover:bg-slate-800', 'hover:border-amber-400/60');
+        if (idx === q.correct) {
+          btn.classList.add('bg-emerald-950/70', 'border-emerald-400/80', 'text-emerald-100');
+        } else if (idx === selectedIdx && !isCorrect) {
+          btn.classList.add('bg-rose-950/70', 'border-rose-400/80', 'text-rose-100');
+        } else {
+          btn.classList.add('opacity-50');
+        }
+      });
+
+      // Show immediate explanation feedback
+      const feedbackBox = document.getElementById('feedback-box');
+      const feedbackTitle = document.getElementById('feedback-title');
+      const feedbackText = document.getElementById('feedback-text');
+
+      feedbackBox.classList.remove('hidden', 'bg-emerald-950/50', 'border-emerald-500/40', 'bg-rose-950/50', 'border-rose-500/40');
+      if (isCorrect) {
+        feedbackBox.classList.add('bg-emerald-950/50', 'border-emerald-500/40');
+        feedbackTitle.className = 'font-bold mb-1 text-emerald-300';
+        feedbackTitle.textContent = '✓ Sharp Deduction!';
+      } else {
+        feedbackBox.classList.add('bg-rose-950/50', 'border-rose-500/40');
+        feedbackTitle.className = 'font-bold mb-1 text-rose-300';
+        feedbackTitle.textContent = '✗ Not Quite — Check the Evidence';
+      }
+      feedbackText.textContent = q.explanation;
+
+      document.getElementById('next-question-btn').classList.remove('hidden');
+    }
+
+    function nextQuestion() {
+      if (currentQuestion < questions.length - 1) {
+        currentQuestion++;
+        renderQuestion();
+      } else {
+        showVerdict();
+      }
+    }
+
+    function showVerdict() {
+      let rank = 'Rookie Bystander';
+      if (score === 5) rank = 'Master Detective';
+      else if (score === 4) rank = 'Lead Inspector';
+      else if (score === 3) rank = 'Junior Investigator';
+      else if (score >= 1) rank = 'Archive Sleuth-in-Training';
+
+      document.getElementById('verdict-rank').textContent = rank;
+      document.getElementById('verdict-score-text').textContent = `Final Deduction Score: ${score} / 5`;
+      showScreen('verdict');
+    }
+
+    function resetGame() {
+      currentQuestion = 0;
+      score = 0;
+      updateScorePill();
+      showScreen('start');
+    }
+  </script>
+</body>
+</html>
